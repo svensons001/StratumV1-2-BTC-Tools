@@ -1,0 +1,8 @@
+# Host-specific configuration and runtime secrets
+.env
+docker_env
+jdc.toml
+translator.toml
+state.json
+*.key
+*.secret
