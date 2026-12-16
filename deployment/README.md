@@ -1,62 +1,157 @@
 # Produktionsnaher Stratum V2 Stack
 
-Diese Deployment-Dateien beschreiben die vier laufenden Server-Container: Pool,
-Job Declarator Client (JDC), Translator und Web-UI. Die Flotte umfasst laut Betreiberangabe mehr als 100 Worker. Miner/Worker sind
-keine Docker-Container dieses Server-Stacks; ihre individuellen Identitäten
-und Geräteinventare werden hier nicht veröffentlicht.
+Dieses Deployment stellt die vier Server-Container des beobachteten Stacks bereit:
+Pool, Job Declarator Client (JDC), Translator und Web-UI. Miner/Worker sind
+externe Clients und werden nicht als Docker-Container gezählt. Compose definiert
+keine Workerzahl, kein Worker-Inventar und keine feste Replica-Zahl.
 
-## Aktive Auszahlungsziele
+## Workerzahl und Kapazität
 
-Die beiden aktiven Miningpfade haben unterschiedliche Auszahlungsziele:
+Der Stack ist für **mehr als 100 gleichzeitig angeschlossene Worker** ausgelegt;
+weitere Worker können ohne Änderung der Compose-Servicezahl hinzukommen. Es gibt
+keine `workers: 100`- oder ähnliche Compose-Grenze. Eine mathematisch
+unbegrenzte Zahl ist nicht möglich: Die aktuelle SV2-Anwendungsrevision hat
+protokollinterne Allokatorgrenzen:
 
-- Pool (`POOL__COINBASE_REWARD_SCRIPT`): `bc1qydznwxrx2ylnmnkzlkt2en2c9gp6v2n04g0h4n`
-- JDC-Solo-Mining (UI-Zustand `data.jdc.coinbase_reward_address`): `bc1qzr7d07yaeg5hw95h5hsvqztzcc0jjqtskr29mr`
+- Pool: höchstens 16.777.216 gleichzeitig zugewiesene Channels
+  (`sv2-apps/pool-apps/pool/src/lib/channel_manager/mod.rs`).
+- JDC: höchstens 65.536 gleichzeitig zugewiesene Downstream-Channels
+  (`sv2-apps/miner-apps/jd-client/src/lib/channel_manager/mod.rs`).
+- Translator im aggregierten Modus: bis zu 65.536 Downstream-Indizes pro
+  gemeinsamem Upstream-Channel. Im nicht-aggregierten Modus erhält jeder
+  Downstream seinen eigenen Upstream-Channel
+  (`sv2-apps/miner-apps/translator/src/lib/sv2/channel_manager/mod.rs`).
 
-Das ist der am 2026-12-16 aus den laufenden Konfigurationen gelesene Stand.
-Die Adressen werden hier auf ausdrücklichen Wunsch veröffentlicht. Die Pfade
-bleiben getrennt: Änderungen an einem Pfad ändern den anderen nicht automatisch.
+Damit liegt die Softwaregrenze der JDC-/Translator-Strecke deutlich über 100;
+die real erreichbare Zahl hängt zusätzlich von RAM, CPU, offenen Dateideskriptoren,
+Netzwerk und Miner-Sharelast ab. Die Quellcodegrenzen sind keine gemessene
+Durchsatzgarantie. Für Monitoring und eindeutige Zuordnung sollte jeder Miner
+einen eigenen Worker-Namen verwenden.
 
-## Dienste und Endpunkte
+## Mining-Endpunkte
 
-| Container | Image | Host-Port | Zweck |
-| --- | --- | --- | --- |
-| `pool_sv2` | `stratumv2/pool_sv2:main` | 3333, 3334 | SV2 Pool und JDS |
-| `sv2-jdc` | `stratumv2/jd_client_sv2:main` | 34265, 9091 | Solo-Mining/JDC und Monitoring |
-| `sv2-translator` | `stratumv2/translator_sv2:main` | 34255, 9092 | SV1-zu-SV2 Translator und Monitoring |
-| `sv2-ui` | konfigurierbares UI-Image | 8081 -> 8080 | Setup und Monitoring UI |
+Host ist die LAN-Adresse des Docker-Servers. Erlaube diese Ports nur aus den
+Netzen, in denen Miner stehen:
 
-Pool-Metriken auf Port 9090 binden an localhost. Die UI bindet in einer neuen
-Installation standardmäßig an localhost; verwende bei Bedarf nur eine
-vertrauenswürdige LAN-Adresse. Die laufende UI bindet an die LAN-Schnittstelle.
-JDC- und Translator-Monitoring-Ports sind wie im Live-Stack am Host publiziert.
+| Miner / Dienst | Host-Port | Zielcontainer |
+| --- | ---: | --- |
+| Direkte SV2-Pool-Worker | 3333 | `pool_sv2` |
+| Pool Job Declaration Server | 3334 | `pool_sv2` |
+| Direkte SV2-/Solo-Worker | 34265 | `sv2-jdc` |
+| SV1-Miner über den Translator | 34255 | `sv2-translator` |
+| UI | 8081 -> 8080 | `sv2-ui` |
 
-## Konfigurationsgrenzen
+Die drei Monitoring-Endpunkte 9090/9091/9092 sind standardmäßig nur am
+Docker-Host auf `127.0.0.1` erreichbar. Die UI bindet ebenfalls standardmäßig
+an Loopback. Wenn die UI im LAN gebraucht wird, setze `SV2_UI_BIND_IP` in
+`.env` auf die konkrete vertrauenswürdige Host-LAN-Adresse; verwende nicht
+`0.0.0.0` oder einen öffentlichen Reverse Proxy ohne zusätzliche Authentifizierung.
 
-- Pool-Runtime-Variablen kommen aus der privaten `docker_env`-Datei.
-- JDC und Translator lesen `jdc.toml` / `translator.toml` aus dem externen
-  Docker-Volume `sv2-config`; der UI-Zustand liegt in einem Host-Verzeichnis.
-- Der Docker-Socket ist für die Container-Orchestrierung in die UI eingebunden.
-- Der Bitcoin-Core-IPC-Socket ist read-only in Pool und JDC eingebunden. Die
-  Anwendungen verwenden IPC über `node.sock`; `BITCOIN_RPC_*` ersetzt das nicht.
-- Authority-Private-Keys, UI-Zugangsdaten/Zustand, LAN-Telemetrie-CIDRs,
-  Host-Pfade, RPC-Zugangsdaten und Worker-/Gerätelisten sind ausgeschlossen.
-  Produktions-TOML, UI-State und `docker_env` niemals ins Repository kopieren.
-- Das aktuelle angepasste UI-Image ist lokal gebaut und nicht hier enthalten.
-  `SV2_UI_IMAGE` kann auf ein verfügbares Image gesetzt werden; das upstream
-  Standard-Image enthält lokale Telemetrie-Patches nicht.
+Die Pool- und JDC-Auszahlungsziele sind getrennte Miningpfade und wurden aus dem
+Live-Stand vom 2026-12-16 übernommen:
 
-## Deployment auf einem Host
+- Pool: `bc1qydznwxrx2ylnmnkzlkt2en2c9gp6v2n04g0h4n`
+- JDC-Solo: `bc1qzr7d07yaeg5hw95h5hsvqztzcc0jjqtskr29mr`
 
-1. `.env.example` nach `.env` kopieren und lokale Pfade/Netzwerke setzen.
-2. `docker_env.example` nach `docker_env` kopieren (`chmod 600 docker_env`) und
-   das Pool-Authority-Schlüsselpaar aus einer sicheren Quelle ergänzen.
-3. Externe Docker-Netzwerke und `sv2-config`-Volume bereitstellen. JDC-/
-   Translator-TOML und UI-State über den unterstützten UI-Setup-Pfad einrichten;
-   diese Runtime-Dateien nicht committen.
-4. Gerenderte Konfiguration prüfen: `docker compose --env-file .env config -q`.
-5. Erst starten, wenn IPC-Socket, externe Netzwerke/Volume und private Runtime-
-   Konfiguration bereitstehen. Dieses Repository startet den Produktiv-Stack nicht.
+Änderungen an einem Ziel ändern das andere nicht. Die Werte sind öffentliche
+Payout-Adressen, keine Wallet-Schlüssel.
 
-TOML- und UI-State-Dateien sind runtime-eigene Konfiguration. Sichere und
-ändere ihre Live-Werte über den unterstützten UI-Pfad, nicht durch Rekonstruktion
-aus dieser Dokumentation.
+## Voraussetzungen
+
+- Docker Engine und Docker Compose v2.
+- Bitcoin Core auf demselben Host mit passendem Mainnet-IPC-Socket
+  `node.sock`; Pool und JDC mounten ihn read-only.
+- Der Betreiber besitzt das passende SV2-Authority-Schlüsselpaar. Der
+  Secret-Key ist nicht im Repository und muss aus einer sicheren privaten
+  Quelle kommen.
+- Externe Docker-Netze `sv2_apps` und `sv2-network`, plus ein persistentes
+  Docker-Volume `sv2-config` für die UI-erzeugten JDC-/Translator-TOML-Dateien.
+
+## Erstbereitstellung
+
+Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
+
+1. Lokale Pfade und Bind-Adresse setzen:
+
+   ```sh
+   cp .env.example .env
+   chmod 600 .env
+   mkdir -p /absolute/path/to/protected/sv2-ui-config
+   ```
+
+   Bearbeite `.env`: `BITCOIN_HOST_DIR` muss das Host-Verzeichnis mit
+   `.bitcoin/` sein; `BITCOIN_NODE_SOCKET_PATH` muss auf den tatsächlichen
+   Socket zeigen. Der Pfad muss absolut sein.
+
+2. Pool-Runtime-Datei aus der Vorlage erstellen und schützen:
+
+   ```sh
+   cp docker_env.example docker_env
+   chmod 600 docker_env
+   ```
+
+   Setze `POOL__AUTHORITY_PUBLIC_KEY` und
+   `POOL__AUTHORITY_SECRET_KEY` auf das vorhandene Authority-Schlüsselpaar.
+   Keine Demo-Schlüssel verwenden. Die Pool-Payout-Adresse ist im Beispiel
+   eingetragen; ändere sie nur, wenn der Betreiber ein anderes Ziel vorgibt.
+
+3. Nur einmal pro frischem Docker-Host fehlende externe Ressourcen anlegen.
+   Vorhandene Ressourcen bleiben erhalten:
+
+   ```sh
+   docker network inspect "${POOL_DOCKER_NETWORK:-sv2_apps}" >/dev/null 2>&1 || docker network create "${POOL_DOCKER_NETWORK:-sv2_apps}"
+   docker network inspect "${MINER_DOCKER_NETWORK:-sv2-network}" >/dev/null 2>&1 || docker network create "${MINER_DOCKER_NETWORK:-sv2-network}"
+   docker volume inspect "${SV2_CONFIG_VOLUME:-sv2-config}" >/dev/null 2>&1 || docker volume create "${SV2_CONFIG_VOLUME:-sv2-config}"
+   ```
+
+   In einer Shell werden die Werte aus `.env` nicht automatisch exportiert.
+   Wenn du die Namen geändert hast, passe sie in diesen drei Befehlen
+   entsprechend an.
+
+4. Vorhandensein und Erreichbarkeit des Node-Sockets prüfen, danach nur die UI
+   starten:
+
+   ```sh
+   test -S "$BITCOIN_NODE_SOCKET_PATH"
+   docker compose --env-file .env config -q
+   docker compose --env-file .env up -d sv2-ui
+   ```
+
+   Compose liest `.env` nicht in die Shell-Umgebung ein. Für den
+   `test -S`-Befehl den konkreten Socketpfad verwenden oder die Variablen aus
+   `.env` kontrolliert in der Shell exportieren.
+
+5. Im UI-Setup Pool, JDC und Translator konfigurieren und die erzeugten Dateien
+   im persistenten Volume `sv2-config` ablegen. JDC verwendet den IPC-Socket
+   über `/root/.bitcoin/node.sock`; der Translator verbindet sich für den
+   SV1-Pfad mit `sv2-jdc:34265`. Den dokumentierten JDC-Solo-Payout separat
+   eintragen. Private TOML- und UI-State-Dateien nicht ins Repo kopieren.
+
+6. Erst nachdem UI-Konfiguration, Authority-Keys und Bitcoin-Socket bereit
+   sind, den vollständigen Vier-Container-Stack starten:
+
+   ```sh
+   docker compose --env-file .env config -q
+   docker compose --env-file .env up -d
+   docker compose --env-file .env ps
+   ```
+
+   Danach Logs je Dienst und die Mining-Ports aus einem Miner-Netz prüfen.
+   Ein laufender Container allein belegt noch keine erfolgreiche Miner-
+   Verbindung oder angenommene Shares.
+
+## Konfigurations- und Sicherheitsgrenzen
+
+- Die Image-Digests in Compose entsprechen den vier am 2026-12-16 laufenden
+  Images. Du kannst sie über die `*_IMAGE`-Variablen bewusst überschreiben.
+- `docker_env`, `.env`, Authority-Schlüssel, UI-State und produktive TOML
+  bleiben lokal und sind in `.gitignore` ausgeschlossen.
+- Pool-Monitoring ist auf Loopback gebunden. JDC-/Translator-Monitoring ist
+  ebenfalls nur lokal veröffentlicht.
+- Der Bitcoin-Core-IPC-Socket ist nur read-only in Pool/JDC gemountet.
+- Das UI erhält Zugriff auf den Docker-Socket, um die vier Dienste zu
+  orchestrieren; beschränke Zugriff auf das UI auf einen vertrauenswürdigen
+  Admin-Pfad.
+- Die individuellen Worker-IDs und Geräteinventare werden nicht veröffentlicht.
+- Dieses Repo startet oder verändert beim Veröffentlichen keine laufenden
+  Container.
