@@ -1,0 +1,71 @@
+services:
+  sv2-ui:
+    image: ${SV2_UI_IMAGE:-stratumv2/sv2-ui:main}
+    container_name: sv2-ui
+    environment:
+      HOST_HOME: ${BITCOIN_HOST_DIR:?Set BITCOIN_HOST_DIR in .env}
+      NODE_ENV: production
+    ports:
+      - "${SV2_UI_BIND_IP:-127.0.0.1}:${SV2_UI_PORT:-8081}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SV2_UI_CONFIG_DIR:?Set SV2_UI_CONFIG_DIR in .env}:/app/data/config
+      - ${BITCOIN_HOST_DIR:?Set BITCOIN_HOST_DIR in .env}/.bitcoin:/host/home/.bitcoin:ro
+    restart: unless-stopped
+    networks:
+      - sv2_apps
+      - sv2-network
+
+  pool_sv2:
+    image: stratumv2/pool_sv2:main
+    container_name: pool_sv2
+    env_file:
+      - ./docker_env
+    volumes:
+      - ${BITCOIN_NODE_SOCKET_PATH:?Set BITCOIN_NODE_SOCKET_PATH in .env}:/root/.bitcoin/node.sock:ro
+    ports:
+      - "3333:3333"
+      - "3334:3334"
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+    networks:
+      - sv2_apps
+
+  sv2-jdc:
+    image: stratumv2/jd_client_sv2:main
+    container_name: sv2-jdc
+    command: ["-c", "/config/jdc.toml"]
+    volumes:
+      - sv2-config:/config
+      - ${BITCOIN_NODE_SOCKET_PATH:?Set BITCOIN_NODE_SOCKET_PATH in .env}:/root/.bitcoin/node.sock:ro
+    ports:
+      - "34265:34265"
+      - "9091:9091"
+    restart: "no"
+    networks:
+      - sv2-network
+
+  sv2-translator:
+    image: stratumv2/translator_sv2:main
+    container_name: sv2-translator
+    command: ["-c", "/config/translator.toml"]
+    volumes:
+      - sv2-config:/config
+    ports:
+      - "34255:34255"
+      - "9092:9092"
+    restart: "no"
+    networks:
+      - sv2-network
+
+volumes:
+  sv2-config:
+    external: true
+
+networks:
+  sv2_apps:
+    external: true
+    name: ${POOL_DOCKER_NETWORK:-sv2_apps}
+  sv2-network:
+    external: true
+    name: ${MINER_DOCKER_NETWORK:-sv2-network}
