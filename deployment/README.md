@@ -1,93 +1,99 @@
 <!-- SPDX-License-Identifier: MIT; Copyright (c) 2026 Sven Hotzkow -->
 
-# Produktionsnaher Stratum V2 Stack
+# Production-Oriented Stratum V2 Stack
 
-## Lizenzumfang
+## License Scope
 
-Die von Sven Hotzkow erstellten Deployment-Dateien in diesem Verzeichnis stehen
-unter der MIT-Lizenz aus [`LICENSE-MIT`](LICENSE-MIT). Die Root-Lizenzdateien
-(`LICENSE.md`, `LICENSE-MIT`, `LICENSE-APACHE`) wurden aus dem Forgejo-Quellstand
-`8ce503b5a9be8a2be5540744532392b8bb6f3c2d` des Forgejo-Projekts
-`svensons/StratumV1-2-BTC-Tools` übernommen. Die Git-Blob-IDs dieser Referenz
-sind: `LICENSE.md` `c3f44cabda20f1754eadb77366dfc0d5e1454ea9`, `LICENSE-MIT`
-`9d982a4d63256f23b8cc0854024d134e1140f4f3` und `LICENSE-APACHE`
-`261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64`. Dieser Snapshot enthält keine
-Upstream-Implementierungsquellen. Die MIT-Lizenz dieses
-Deployment-Verzeichnisses lizenziert keine Container-Images, Upstream-Binaries
-oder sonstige Drittanbieter-Komponenten; dafür gelten deren jeweilige Lizenzen.
+The deployment files in this directory authored by Sven Hotzkow are licensed
+under the MIT License in [`LICENSE-MIT`](LICENSE-MIT). The root license files
+(`LICENSE.md`, `LICENSE-MIT`, `LICENSE-APACHE`) were copied from Forgejo
+project `svensons/StratumV1-2-BTC-Tools`, source commit
+`8ce503b5a9be8a2be5540744532392b8bb6f3c2d`. The Git blob IDs for those
+reference files are: `LICENSE.md`
+`c3f44cabda20f1754eadb77366dfc0d5e1454ea9`, `LICENSE-MIT`
+`9d982a4d63256f23b8cc0854024d134e1140f4f3`, and `LICENSE-APACHE`
+`261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64`. This snapshot does not contain
+upstream implementation source code. The MIT License for this deployment
+directory does not license container images, upstream binaries, or other
+third-party components; their respective licenses apply.
 
-Dieses Deployment stellt die vier Server-Container des beobachteten Stacks bereit:
-Pool, Job Declarator Client (JDC), Translator und Web-UI. Miner/Worker sind überwiegend externe Clients und werden nicht als Docker-Container gezählt. Im bestehenden Setup nutzt zusätzlich ein Docker-Container den Pool-Endpunkt direkt auf Port `3333`; dieser direkte Pool-Pfad ist vom JDC-Solo-Endpunkt auf Port `34265` getrennt. Der konkrete Client-Container und sein interner Netzwerkpfad sind in diesem Deployment-Snapshot nicht separat beschrieben. Compose definiert
-keine Workerzahl, kein Worker-Inventar und keine feste Replica-Zahl.
+This deployment provides the four server containers in the observed stack:
+Pool, Job Declarator Client (JDC), Translator, and Web UI. Miners/workers are
+mostly external clients and are not counted as Docker containers. In the
+existing setup, one additional Docker container connects directly to the Pool
+endpoint on port `3333`; this direct Pool path is separate from the JDC-Solo
+endpoint on port `34265`. This deployment snapshot does not separately
+identify the client container or its internal network path. Compose defines
+no worker count, worker inventory, or fixed replica count.
 
-## Workerzahl und Kapazität
+## Worker Count and Capacity
 
-Compose setzt keine feste Workerzahl und keine Worker-Replica-Zahl. Ob diese
-Konfiguration tatsächlich **mehr als 100 gleichzeitig verbundene Worker**
-trägt, ist nicht durch einen Lasttest belegt und bleibt unbestätigt. Eine
-`workers: 100`- oder ähnliche Compose-Grenze gibt es nicht; daraus folgt aber
-keine Leistungszusage. Eine mathematisch unbegrenzte Zahl ist ebenfalls nicht
-möglich: Die Software und die verfügbaren Host-Ressourcen haben eigene
-Grenzen. Dieser Deployment-Snapshot enthält keine SV2-Implementierungsquellen;
-interne Allokatorgrenzen und Laufzeitverhalten müssen deshalb für die jeweils
-verwendeten Image-Versionen separat geprüft werden. Die reale Kapazität hängt
-von RAM, CPU, offenen Dateideskriptoren, Netzwerk und Miner-Sharelast ab und ist
-hier nicht gemessen. Für Monitoring und eindeutige Zuordnung sollte jeder Miner
-einen eigenen Worker-Namen verwenden.
+Compose does not set a fixed worker count or worker replica count. Whether this
+configuration can actually support **more than 100 simultaneously connected
+workers** has not been demonstrated by a load test and remains unverified.
+There is no `workers: 100` or similar Compose limit, but that does not imply a
+performance guarantee. An unlimited number is not mathematically possible
+either: the software and available host resources have their own limits. This
+deployment snapshot does not include SV2 implementation source code, so
+internal allocator limits and runtime behavior must be checked separately for
+the image versions in use. Actual capacity depends on RAM, CPU, open file
+descriptors, network conditions, and miner share load; it has not been
+measured here. For monitoring and unambiguous identification, each miner
+should use its own worker name.
 
-## Mining-Endpunkte
+## Mining Endpoints
 
-Host ist die LAN-Adresse des Docker-Servers. Compose veröffentlicht die
-Mining-Ports standardmäßig auf allen Host-Interfaces; Compose erzwingt selbst
-keine Quellnetz-Begrenzung. Die Host-Firewall oder Security Group muss Zugriffe
-auf die Netze begrenzen, aus denen Miner tatsächlich verbinden dürfen. Öffne
-die Ports nicht unbeabsichtigt ins öffentliche Internet. Erlaube diese Ports
-nur aus den Netzen, in denen Miner stehen:
+The host is the LAN address of the Docker server. By default, Compose publishes
+the mining ports on all host interfaces; Compose itself does not restrict
+source networks. The host firewall or security group must restrict access to
+the networks from which miners are actually allowed to connect. Do not
+accidentally expose these ports to the public Internet. Allow these ports only
+from networks where miners are located:
 
-| Miner / Dienst | Host-Port | Zielcontainer |
+| Miner / Service | Host Port | Target Container |
 | --- | ---: | --- |
-| Direkte SV2-Pool-Worker | 3333 | `pool_sv2` |
+| Direct SV2 Pool workers | 3333 | `pool_sv2` |
 | Pool Job Declaration Server | 3334 | `pool_sv2` |
-| Direkte SV2-/Solo-Worker | 34265 | `sv2-jdc` |
-| SV1-Miner über den Translator | 34255 | `sv2-translator` |
+| Direct SV2/Solo workers | 34265 | `sv2-jdc` |
+| SV1 miners via the Translator | 34255 | `sv2-translator` |
 | UI | 8081 -> 8080 | `sv2-ui` |
 
-Die drei Monitoring-Endpunkte 9090/9091/9092 sind standardmäßig nur am
-Docker-Host auf `127.0.0.1` erreichbar. Die UI bindet ebenfalls standardmäßig
-an Loopback. Wenn die UI im LAN gebraucht wird, setze `SV2_UI_BIND_IP` in
-`.env` auf die konkrete vertrauenswürdige Host-LAN-Adresse; verwende nicht
-`0.0.0.0` oder einen öffentlichen Reverse Proxy ohne zusätzliche Authentifizierung.
+The three monitoring endpoints, 9090/9091/9092, are reachable by default only
+on the Docker host at `127.0.0.1`. The UI also binds to loopback by default. If
+the UI is needed on the LAN, set `SV2_UI_BIND_IP` in `.env` to the specific
+trusted host LAN address; do not use `0.0.0.0` or a public reverse proxy
+without additional authentication.
 
-Die Pool- und JDC-Auszahlungsziele sind getrennte Miningpfade und wurden aus dem
-Live-Stand vom 2026-12-16 übernommen:
+The Pool and JDC payout destinations are separate mining paths and were taken
+from the live configuration as of 2026-12-16:
 
 - Pool: `bc1qydznwxrx2ylnmnkzlkt2en2c9gp6v2n04g0h4n`
 - JDC-Solo: `bc1qzr7d07yaeg5hw95h5hsvqztzcc0jjqtskr29mr`
 
-Änderungen an einem Ziel ändern das andere nicht. Die Werte sind öffentliche
-Payout-Adressen, keine Wallet-Schlüssel.
+Changing one destination does not change the other. These are public payout
+addresses, not wallet keys.
 
-## Voraussetzungen
+## Prerequisites
 
-- Docker Engine und Docker Compose v2.
-- Bitcoin Core auf demselben Host mit passendem Mainnet-IPC-Socket
-  `node.sock`; Pool und JDC mounten ihn read-only. Die UI erhält zusätzlich
-  einen read-only Mount des ganzen Bitcoin-Data-Verzeichnisses. Read-only
-  verhindert Schreibzugriffe, nicht das Auslesen: Wallet-Dateien oder RPC-
-  Cookie-Zugangsdaten in diesem Verzeichnis wären für die UI lesbar. Verwende
-  dafür einen dedizierten Node-Datadir ohne Wallet-Material und behandle UI-
-  Zugriff als vertraulichen Admin-Zugriff.
-- Der Betreiber besitzt das passende SV2-Authority-Schlüsselpaar. Der
-  Secret-Key ist nicht im Repository und muss aus einer sicheren privaten
-  Quelle kommen.
-- Externe Docker-Netze `sv2_apps` und `sv2-network`, plus ein persistentes
-  Docker-Volume `sv2-config` für die UI-erzeugten JDC-/Translator-TOML-Dateien.
+- Docker Engine and Docker Compose v2.
+- Bitcoin Core on the same host with the matching Mainnet IPC socket
+  `node.sock`; Pool and JDC mount it read-only. The UI also receives a
+  read-only mount of the entire Bitcoin data directory. Read-only access
+  prevents writes, not reads: wallet files or RPC cookie credentials in this
+  directory would be readable by the UI. Use a dedicated node data directory
+  without wallet material and treat UI access as confidential administrator
+  access.
+- The operator has the matching SV2 Authority key pair. The secret key is not
+  in this repository and must come from a secure private source.
+- External Docker networks `sv2_apps` and `sv2-network`, plus a persistent
+  Docker volume `sv2-config` for the JDC/Translator TOML files generated by
+  the UI.
 
-## Erstbereitstellung
+## Initial Deployment
 
-Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
+Run all commands in this section from the `deployment/` directory.
 
-1. Lokale Pfade und Bind-Adresse setzen:
+1. Set local paths and the bind address:
 
    ```sh
    cp .env.example .env
@@ -95,24 +101,24 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
    mkdir -p /absolute/path/to/protected/sv2-ui-config
    ```
 
-   Bearbeite `.env`: `BITCOIN_HOST_DIR` muss das Host-Verzeichnis mit
-   `.bitcoin/` sein; `BITCOIN_NODE_SOCKET_PATH` muss auf den tatsächlichen
-   Socket zeigen. Der Pfad muss absolut sein.
+   Edit `.env`: `BITCOIN_HOST_DIR` must point to the host directory
+   containing `.bitcoin/`; `BITCOIN_NODE_SOCKET_PATH` must point to the
+   actual socket. The path must be absolute.
 
-2. Pool-Runtime-Datei aus der Vorlage erstellen und schützen:
+2. Create and protect the Pool runtime file from the template:
 
    ```sh
    cp docker_env.example docker_env
    chmod 600 docker_env
    ```
 
-   Setze `POOL__AUTHORITY_PUBLIC_KEY` und
-   `POOL__AUTHORITY_SECRET_KEY` auf das vorhandene Authority-Schlüsselpaar.
-   Keine Demo-Schlüssel verwenden. Die Pool-Payout-Adresse ist im Beispiel
-   eingetragen; ändere sie nur, wenn der Betreiber ein anderes Ziel vorgibt.
+   Set `POOL__AUTHORITY_PUBLIC_KEY` and
+   `POOL__AUTHORITY_SECRET_KEY` to the existing Authority key pair. Do not
+   use demo keys. The Pool payout address is already entered in the example;
+   change it only if the operator specifies a different destination.
 
-3. Nur einmal pro frischem Docker-Host fehlende externe Ressourcen anlegen.
-   Vorhandene Ressourcen bleiben erhalten:
+3. Create missing external resources only once on a fresh Docker host. Existing
+   resources are preserved:
 
    ```sh
    docker network inspect "${POOL_DOCKER_NETWORK:-sv2_apps}" >/dev/null 2>&1 || docker network create "${POOL_DOCKER_NETWORK:-sv2_apps}"
@@ -120,12 +126,10 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
    docker volume inspect "${SV2_CONFIG_VOLUME:-sv2-config}" >/dev/null 2>&1 || docker volume create "${SV2_CONFIG_VOLUME:-sv2-config}"
    ```
 
-   In einer Shell werden die Werte aus `.env` nicht automatisch exportiert.
-   Wenn du die Namen geändert hast, passe sie in diesen drei Befehlen
-   entsprechend an.
+   Values from `.env` are not automatically exported into the shell. If you
+   changed the names, update them in these three commands accordingly.
 
-4. Vorhandensein und Erreichbarkeit des Node-Sockets prüfen, danach nur die UI
-   starten:
+4. Verify that the node socket exists and is reachable, then start only the UI:
 
    ```sh
    test -S "$BITCOIN_NODE_SOCKET_PATH"
@@ -133,18 +137,18 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
    docker compose --env-file .env up -d sv2-ui
    ```
 
-   Compose liest `.env` nicht in die Shell-Umgebung ein. Für den
-   `test -S`-Befehl den konkreten Socketpfad verwenden oder die Variablen aus
-   `.env` kontrolliert in der Shell exportieren.
+   Compose does not load `.env` into the shell environment. For the `test -S`
+   command, use the actual socket path or carefully export the variables from
+   `.env` into the shell.
 
-5. Im UI-Setup Pool, JDC und Translator konfigurieren und die erzeugten Dateien
-   im persistenten Volume `sv2-config` ablegen. JDC verwendet den IPC-Socket
-   über `/root/.bitcoin/node.sock`; der Translator verbindet sich für den
-   SV1-Pfad mit `sv2-jdc:34265`. Den dokumentierten JDC-Solo-Payout separat
-   eintragen. Private TOML- und UI-State-Dateien nicht ins Repo kopieren.
+5. Configure Pool, JDC, and Translator in the UI setup and store the generated
+   files in the persistent `sv2-config` volume. JDC uses the IPC socket at
+   `/root/.bitcoin/node.sock`; for the SV1 path, the Translator connects to
+   `sv2-jdc:34265`. Enter the documented JDC-Solo payout separately. Do not
+   copy private TOML or UI state files into the repository.
 
-6. Erst nachdem UI-Konfiguration, Authority-Keys und Bitcoin-Socket bereit
-   sind, den vollständigen Vier-Container-Stack starten:
+6. Start the full four-container stack only after the UI configuration,
+   Authority keys, and Bitcoin socket are ready:
 
    ```sh
    docker compose --env-file .env config -q
@@ -152,31 +156,28 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
    docker compose --env-file .env ps
    ```
 
-   Danach Logs je Dienst und die Mining-Ports aus einem Miner-Netz prüfen.
-   Ein laufender Container allein belegt noch keine erfolgreiche Miner-
-   Verbindung oder angenommene Shares.
+   Then check each service's logs and the mining ports from a miner network.
+   A running container alone does not demonstrate a successful miner
+   connection or accepted shares.
 
-## Konfigurations- und Sicherheitsgrenzen
+## Configuration and Security Boundaries
 
-- Die Image-Digests in Compose entsprechen den vier am 2026-12-16 laufenden
-  Images. Du kannst sie über die `*_IMAGE`-Variablen bewusst überschreiben.
-- `docker_env`, `.env`, Authority-Schlüssel, UI-State und produktive TOML
-  bleiben lokal und sind in `.gitignore` ausgeschlossen.
-- Pool-Monitoring ist auf Loopback gebunden. JDC-/Translator-Monitoring ist
-  ebenfalls nur lokal veröffentlicht.
-- Der Bitcoin-Core-IPC-Socket ist in Pool/JDC read-only gemountet. Die UI
-  kann zusätzlich das gemountete Bitcoin-Datadir lesen; read-only schützt nicht
-  vor Offenlegung von Wallet-Dateien oder RPC-Cookies.
-- Das UI bindet standardmäßig an Loopback und erhält den Docker-Socket
-  read-write. Das gibt dem UI-Prozess weitreichende Kontrolle über den
-  Docker-Daemon und ist praktisch host-administrative Berechtigung. UI-Zugriff
-  deshalb auf vertrauenswürdige Admins beschränken und nicht unauthentifiziert
-  öffentlich exponieren. Bei Fernzugriff nur einen gesicherten Admin-Pfad
-  (z. B. VPN/SSH mit Authentifizierung) verwenden.
-- Die Mining-Ports sind für Verbindungen an allen Host-Interfaces veröffentlicht;
-  nur die Host-Firewall/Security Group begrenzt Miner-Netze.
-- Die individuellen Worker-IDs und Geräteinventare werden nicht veröffentlicht.
-- Dieses Repo startet oder verändert beim Veröffentlichen keine laufenden
-  Container.
-
-<<<END_EXTERNAL_UNTRUSTED_CONTENT id="79e2f66970b7ccd9"
+- The image digests in Compose match the four images running on 2026-12-16.
+  You can deliberately override them through the `*_IMAGE` variables.
+- `docker_env`, `.env`, Authority keys, UI state, and production TOML files
+  remain local and are excluded by `.gitignore`.
+- Pool monitoring is bound to loopback. JDC/Translator monitoring is also
+  published locally only.
+- The Bitcoin Core IPC socket is mounted read-only in Pool/JDC. The UI can
+  additionally read the mounted Bitcoin data directory; read-only access does
+  not protect wallet files or RPC cookies from disclosure.
+- The UI binds to loopback by default and receives the Docker socket
+  read-write. This gives the UI process broad control over the Docker daemon
+  and effectively grants host-administrative privileges. Restrict UI access to
+  trusted administrators and do not expose it publicly without authentication.
+  For remote access, use only a secured administrator path (e.g. VPN/SSH with
+  authentication).
+- Mining ports are published on all host interfaces; only the host firewall or
+  security group restricts miner networks.
+- Individual worker IDs and device inventories are not published.
+- Publishing this repository does not start or modify any running containers.
