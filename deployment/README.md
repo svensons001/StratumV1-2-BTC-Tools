@@ -7,9 +7,12 @@
 Die von Sven Hotzkow erstellten Deployment-Dateien in diesem Verzeichnis stehen
 unter der MIT-Lizenz aus [`LICENSE-MIT`](LICENSE-MIT). Die Root-Lizenzdateien
 (`LICENSE.md`, `LICENSE-MIT`, `LICENSE-APACHE`) wurden aus dem Forgejo-Quellstand
-`8ce503b5a9be8a2be5540744532392b8bb6f3c2d` übernommen; die Git-Blob-IDs stimmen
-für alle drei Dateien mit diesem Quellstand überein. Dieser Snapshot enthält
-keine Upstream-Implementierungsquellen. Die MIT-Lizenz dieses
+`8ce503b5a9be8a2be5540744532392b8bb6f3c2d` des Forgejo-Projekts
+`svensons/StratumV1-2-BTC-Tools` übernommen. Die Git-Blob-IDs dieser Referenz
+sind: `LICENSE.md` `c3f44cabda20f1754eadb77366dfc0d5e1454ea9`, `LICENSE-MIT`
+`9d982a4d63256f23b8cc0854024d134e1140f4f3` und `LICENSE-APACHE`
+`261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64`. Dieser Snapshot enthält keine
+Upstream-Implementierungsquellen. Die MIT-Lizenz dieses
 Deployment-Verzeichnisses lizenziert keine Container-Images, Upstream-Binaries
 oder sonstige Drittanbieter-Komponenten; dafür gelten deren jeweilige Lizenzen.
 
