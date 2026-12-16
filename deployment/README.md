@@ -5,9 +5,11 @@
 ## Lizenzumfang
 
 Die von Sven Hotzkow erstellten Deployment-Dateien in diesem Verzeichnis stehen
-unter der MIT-Lizenz aus [`LICENSE-MIT`](LICENSE-MIT). Die ursprünglichen
-Stratum-Quellen und ihre Lizenz-/Attributionsdateien im Repository-Root bleiben
-unverändert unter den dort ausgewiesenen Originallizenzen. Die MIT-Lizenz dieses
+unter der MIT-Lizenz aus [`LICENSE-MIT`](LICENSE-MIT). Die Root-Lizenzdateien
+(`LICENSE.md`, `LICENSE-MIT`, `LICENSE-APACHE`) wurden aus dem Forgejo-Quellstand
+`8ce503b5a9be8a2be5540744532392b8bb6f3c2d` übernommen; die Git-Blob-IDs stimmen
+für alle drei Dateien mit diesem Quellstand überein. Dieser Snapshot enthält
+keine Upstream-Implementierungsquellen. Die MIT-Lizenz dieses
 Deployment-Verzeichnisses lizenziert keine Container-Images, Upstream-Binaries
 oder sonstige Drittanbieter-Komponenten; dafür gelten deren jeweilige Lizenzen.
 
@@ -18,31 +20,27 @@ keine Workerzahl, kein Worker-Inventar und keine feste Replica-Zahl.
 
 ## Workerzahl und Kapazität
 
-Der Stack ist für **mehr als 100 gleichzeitig angeschlossene Worker** ausgelegt;
-weitere Worker können ohne Änderung der Compose-Servicezahl hinzukommen. Es gibt
-keine `workers: 100`- oder ähnliche Compose-Grenze. Eine mathematisch
-unbegrenzte Zahl ist nicht möglich: Die aktuelle SV2-Anwendungsrevision hat
-protokollinterne Allokatorgrenzen:
-
-- Pool: höchstens 16.777.216 gleichzeitig zugewiesene Channels
-  (`sv2-apps/pool-apps/pool/src/lib/channel_manager/mod.rs`).
-- JDC: höchstens 65.536 gleichzeitig zugewiesene Downstream-Channels
-  (`sv2-apps/miner-apps/jd-client/src/lib/channel_manager/mod.rs`).
-- Translator im aggregierten Modus: bis zu 65.536 Downstream-Indizes pro
-  gemeinsamem Upstream-Channel. Im nicht-aggregierten Modus erhält jeder
-  Downstream seinen eigenen Upstream-Channel
-  (`sv2-apps/miner-apps/translator/src/lib/sv2/channel_manager/mod.rs`).
-
-Damit liegt die Softwaregrenze der JDC-/Translator-Strecke deutlich über 100;
-die real erreichbare Zahl hängt zusätzlich von RAM, CPU, offenen Dateideskriptoren,
-Netzwerk und Miner-Sharelast ab. Die Quellcodegrenzen sind keine gemessene
-Durchsatzgarantie. Für Monitoring und eindeutige Zuordnung sollte jeder Miner
+Compose setzt keine feste Workerzahl und keine Worker-Replica-Zahl. Ob diese
+Konfiguration tatsächlich **mehr als 100 gleichzeitig verbundene Worker**
+trägt, ist nicht durch einen Lasttest belegt und bleibt unbestätigt. Eine
+`workers: 100`- oder ähnliche Compose-Grenze gibt es nicht; daraus folgt aber
+keine Leistungszusage. Eine mathematisch unbegrenzte Zahl ist ebenfalls nicht
+möglich: Die Software und die verfügbaren Host-Ressourcen haben eigene
+Grenzen. Dieser Deployment-Snapshot enthält keine SV2-Implementierungsquellen;
+interne Allokatorgrenzen und Laufzeitverhalten müssen deshalb für die jeweils
+verwendeten Image-Versionen separat geprüft werden. Die reale Kapazität hängt
+von RAM, CPU, offenen Dateideskriptoren, Netzwerk und Miner-Sharelast ab und ist
+hier nicht gemessen. Für Monitoring und eindeutige Zuordnung sollte jeder Miner
 einen eigenen Worker-Namen verwenden.
 
 ## Mining-Endpunkte
 
-Host ist die LAN-Adresse des Docker-Servers. Erlaube diese Ports nur aus den
-Netzen, in denen Miner stehen:
+Host ist die LAN-Adresse des Docker-Servers. Compose veröffentlicht die
+Mining-Ports standardmäßig auf allen Host-Interfaces; Compose erzwingt selbst
+keine Quellnetz-Begrenzung. Die Host-Firewall oder Security Group muss Zugriffe
+auf die Netze begrenzen, aus denen Miner tatsächlich verbinden dürfen. Öffne
+die Ports nicht unbeabsichtigt ins öffentliche Internet. Erlaube diese Ports
+nur aus den Netzen, in denen Miner stehen:
 
 | Miner / Dienst | Host-Port | Zielcontainer |
 | --- | ---: | --- |
@@ -71,7 +69,12 @@ Payout-Adressen, keine Wallet-Schlüssel.
 
 - Docker Engine und Docker Compose v2.
 - Bitcoin Core auf demselben Host mit passendem Mainnet-IPC-Socket
-  `node.sock`; Pool und JDC mounten ihn read-only.
+  `node.sock`; Pool und JDC mounten ihn read-only. Die UI erhält zusätzlich
+  einen read-only Mount des ganzen Bitcoin-Data-Verzeichnisses. Read-only
+  verhindert Schreibzugriffe, nicht das Auslesen: Wallet-Dateien oder RPC-
+  Cookie-Zugangsdaten in diesem Verzeichnis wären für die UI lesbar. Verwende
+  dafür einen dedizierten Node-Datadir ohne Wallet-Material und behandle UI-
+  Zugriff als vertraulichen Admin-Zugriff.
 - Der Betreiber besitzt das passende SV2-Authority-Schlüsselpaar. Der
   Secret-Key ist nicht im Repository und muss aus einer sicheren privaten
   Quelle kommen.
@@ -159,10 +162,17 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
   bleiben lokal und sind in `.gitignore` ausgeschlossen.
 - Pool-Monitoring ist auf Loopback gebunden. JDC-/Translator-Monitoring ist
   ebenfalls nur lokal veröffentlicht.
-- Der Bitcoin-Core-IPC-Socket ist nur read-only in Pool/JDC gemountet.
-- Das UI erhält Zugriff auf den Docker-Socket, um die vier Dienste zu
-  orchestrieren; beschränke Zugriff auf das UI auf einen vertrauenswürdigen
-  Admin-Pfad.
+- Der Bitcoin-Core-IPC-Socket ist in Pool/JDC read-only gemountet. Die UI
+  kann zusätzlich das gemountete Bitcoin-Datadir lesen; read-only schützt nicht
+  vor Offenlegung von Wallet-Dateien oder RPC-Cookies.
+- Das UI bindet standardmäßig an Loopback und erhält den Docker-Socket
+  read-write. Das gibt dem UI-Prozess weitreichende Kontrolle über den
+  Docker-Daemon und ist praktisch host-administrative Berechtigung. UI-Zugriff
+  deshalb auf vertrauenswürdige Admins beschränken und nicht unauthentifiziert
+  öffentlich exponieren. Bei Fernzugriff nur einen gesicherten Admin-Pfad
+  (z. B. VPN/SSH mit Authentifizierung) verwenden.
+- Die Mining-Ports sind für Verbindungen an allen Host-Interfaces veröffentlicht;
+  nur die Host-Firewall/Security Group begrenzt Miner-Netze.
 - Die individuellen Worker-IDs und Geräteinventare werden nicht veröffentlicht.
 - Dieses Repo startet oder verändert beim Veröffentlichen keine laufenden
   Container.
