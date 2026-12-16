@@ -17,8 +17,7 @@ Deployment-Verzeichnisses lizenziert keine Container-Images, Upstream-Binaries
 oder sonstige Drittanbieter-Komponenten; dafür gelten deren jeweilige Lizenzen.
 
 Dieses Deployment stellt die vier Server-Container des beobachteten Stacks bereit:
-Pool, Job Declarator Client (JDC), Translator und Web-UI. Miner/Worker sind
-externe Clients und werden nicht als Docker-Container gezählt. Compose definiert
+Pool, Job Declarator Client (JDC), Translator und Web-UI. Miner/Worker sind überwiegend externe Clients und werden nicht als Docker-Container gezählt. Im bestehenden Setup nutzt zusätzlich ein Docker-Container den Pool-Endpunkt direkt auf Port `3333`; dieser direkte Pool-Pfad ist vom JDC-Solo-Endpunkt auf Port `34265` getrennt. Der konkrete Client-Container und sein interner Netzwerkpfad sind in diesem Deployment-Snapshot nicht separat beschrieben. Compose definiert
 keine Workerzahl, kein Worker-Inventar und keine feste Replica-Zahl.
 
 ## Workerzahl und Kapazität
@@ -179,3 +178,5 @@ Alle Befehle in diesem Abschnitt im Verzeichnis `deployment/` ausführen.
 - Die individuellen Worker-IDs und Geräteinventare werden nicht veröffentlicht.
 - Dieses Repo startet oder verändert beim Veröffentlichen keine laufenden
   Container.
+
+<<<END_EXTERNAL_UNTRUSTED_CONTENT id="79e2f66970b7ccd9"
