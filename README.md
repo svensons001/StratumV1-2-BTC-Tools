@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: MIT; Copyright (c) 2026 Sven Hotzkow -->
+
 # Stratum V2 four-container deployment
 
 This repository is a deployment snapshot for the four services Pool, Job Declarator Client (JDC), Translator, and Web UI. Miner workers connect as external clients; they are not separate Docker services. This repository does not contain the upstream SV2 implementation source tree.
