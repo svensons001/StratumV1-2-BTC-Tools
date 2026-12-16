@@ -1,7 +1,11 @@
-# Stratum V1/2 BTC Tools — SV2 Deployment
+<!-- SPDX-License-Identifier: MIT; Copyright (c) 2026 Sven Hotzkow -->
 
-Private deployment snapshot for the four live server containers: Pool, JDC, Translator, and UI. The 100+ miner/worker count is operator-reported and is not a container count.
+# Stratum V2 four-container deployment
 
-See the deployment branch `feat/production-sv2-deployment-20261216` for the observed service ports, the separate Pool and JDC payout destinations, and setup boundaries. Runtime secrets, authority private keys, host-specific paths, UI state, and worker inventories are intentionally excluded.
+Private deployment snapshot for the four services Pool, Job Declarator Client (JDC), Translator, and Web UI. Miner workers connect as external clients and are not separate Docker services.
 
-The repository is private; the payout addresses are included as requested.
+The authored files in `deployment/` are licensed under MIT; see [deployment/LICENSE-MIT](deployment/LICENSE-MIT). The root license texts are preserved unchanged from the original Stratum repository. This snapshot does not relicense upstream source, container images, binaries, or third-party components; their respective upstream licenses continue to apply.
+
+The Compose stack has no fixed worker-count setting and is intended to support more than 100 connected workers. Practical capacity depends on the software, host resources, network, and miner workload; see [deployment/README.md](deployment/README.md) for documented limits and setup.
+
+See [deployment/README.md](deployment/README.md) for prerequisites, configuration, and startup instructions. This GitHub repository is a deployment snapshot, not a mirror of the full Forgejo source tree.
