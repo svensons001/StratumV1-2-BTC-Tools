@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT; Copyright (c) 2026 Sven Hotzkow -->
+MIT License - Copyright (c) 2026 Sven Hotzkow
 
 # Stratum V2 four-container deployment
 
@@ -6,7 +6,7 @@ This repository is a deployment snapshot for the four services Pool, Job Declara
 
 ## Licensing
 
-The authored deployment files under `deployment/` are licensed under MIT by Sven Hotzkow; see [deployment/LICENSE-MIT](deployment/LICENSE-MIT). Root license texts are preserved from Forgejo project `svensons/StratumV1-2-BTC-Tools`, commit `8ce503b5a9be8a2be5540744532392b8bb6f3c2d`. Their Git blob IDs at that source ref are `LICENSE.md`: `c3f44cabda20f1754eadb77366dfc0d5e1454ea9`, `LICENSE-MIT`: `9d982a4d63256f23b8cc0854024d134e1140f4f3`, and `LICENSE-APACHE`: `261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64`. This is a verifiable source reference, not a claim that the GitHub deployment snapshot contains the full upstream source tree. Container images and upstream binaries are not relicensed by the deployment license; their respective licenses apply.
+MIT License - Copyright (c) 2026 Sven Hotzkow
 
 ## Worker capacity
 
